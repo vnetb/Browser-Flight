@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser Flight - Tactical Dogfight Sim</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <!-- Three.js Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- SF Cockpit HUD -->
+    <div id="hud">
+        <!-- Crosshair & Reticle -->
+        <div id="reticle-container">
+            <div id="crosshair"></div>
+            <!-- Target Lock/Lead Indicator (Will be positioned dynamically in JS) -->
+            <div id="lead-indicator" class="hidden">
+                <div class="lead-circle"></div>
+                <span class="lead-dist">000m</span>
+            </div>
+            <div id="target-box" class="hidden">
+                <div class="box-corner tl"></div>
+                <div class="box-corner tr"></div>
+                <div class="box-corner bl"></div>
+                <div class="box-corner br"></div>
+                <span id="target-info">ENEMY</span>
+            </div>
+            <!-- Off-screen target threat arrow -->
+            <div id="offscreen-indicator" class="hidden">
+                <div class="arrow-icon"></div>
+                <span class="offscreen-dist">000m</span>
+            </div>
+        </div>
+
+        <!-- Left Indicator: Speedometer & Throttle -->
+        <div class="hud-panel left-panel">
+            <div class="hud-label">SPD</div>
+            <div class="hud-value-container">
+                <span id="speed-value">300</span>
+                <span class="hud-unit">kn</span>
+            </div>
+            <!-- Speed Bar with Corner Speed Indicator -->
+            <div class="bar-container speed-bar-container">
+                <div class="corner-zone"></div>
+                <div id="speed-bar" class="hud-bar"></div>
+            </div>
+            <div id="throttle-state">MIL</div>
+        </div>
+
+        <!-- Right Indicator: Altimeter -->
+        <div class="hud-panel right-panel">
+            <div class="hud-label">ALT</div>
+            <div class="hud-value-container">
+                <span id="alt-value">1200</span>
+                <span class="hud-unit">ft</span>
+            </div>
+            <div class="bar-container">
+                <div id="alt-bar" class="hud-bar"></div>
+            </div>
+        </div>
+
+        <!-- Pitch & Roll Indicator (Artificial Horizon) -->
+        <div id="horizon-container">
+            <div id="horizon-line"></div>
+            <div id="pitch-ladder">
+                <div class="pitch-line p10"><span>10</span></div>
+                <div class="pitch-line p5"><span>5</span></div>
+                <div class="pitch-line zero"></div>
+                <div class="pitch-line m5"><span>-5</span></div>
+                <div class="pitch-line m10"><span>-10</span></div>
+            </div>
+        </div>
+
+        <!-- Top Panel: HP & Status -->
+        <div id="top-panel">
+            <div class="hp-container">
+                <span>PLAYER HP</span>
+                <div class="hp-bar-outer">
+                    <div id="player-hp-bar" class="hp-bar-inner"></div>
+                </div>
+            </div>
+            <div class="hp-container enemy-hp-container">
+                <span>ENEMY HP</span>
+                <div class="hp-bar-outer">
+                    <div id="enemy-hp-bar" class="hp-bar-inner"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Air Radar (Air Defense Radar) -->
+        <div id="air-radar">
+            <div id="radar-sweep"></div>
+            <div id="radar-grid-circle"></div>
+            <div id="radar-self"></div>
+            <!-- Radar Target -->
+            <div id="radar-enemy" class="hidden">
+                <span class="radar-icon">■</span>
+                <span class="radar-label">1200m</span>
+            </div>
+        </div>
+
+        <!-- Bottom Warning/Stall Info -->
+        <div id="warning-panel" class="hidden">STALL WARNING</div>
+        <div id="low-alt-warning" class="hidden">LOW ALTITUDE</div>
+        <div id="high-alt-warning" class="hidden">ALTITUDE CEILING</div>
+        <div id="optimum-turn-panel" class="hidden">OPTIMUM TURN (310)</div>
+    </div>
+
+    <!-- UI Overlay (Start, Game Over, Success screens) -->
+    <div id="overlay" class="overlay-screen">
+        <div class="overlay-content">
+            <h1 class="neon-text">BROWSER FLIGHT</h1>
+            <p class="subtitle">Tactical Jet Dogfight Sim</p>
+            <div class="controls-guide">
+                <h3>操縦マニュアル</h3>
+                <ul>
+                    <li><strong>ピッチ (Pitch)</strong>: マウス上下移動 (※ポインターロック操作。動かした分だけ機首が動き、止めると止まる) または 矢印キー <kbd>↓</kbd> / <kbd>↑</kbd></li>
+                    <li><strong>ロール (Roll)</strong>: マウス左右移動 (※ポインターロック操作。動かした分だけ傾き、止めると止まる) または 矢印キー <kbd>→</kbd> / <kbd>←</kbd></li>
+                    <li><strong>ヨー (Yaw)</strong>: <kbd>D</kbd> (右ヨー) / <kbd>A</kbd> (左ヨー)</li>
+                    <li><strong>スロットル (Throttle)</strong>:</li>
+                    <ul>
+                        <li><kbd>W</kbd> / <kbd>S</kbd>: 推力増加 / 推力減少</li>
+                        <li><kbd>Space</kbd>: アフターバーナー (長押し・最高400へ急加速)</li>
+                        <li>キー入力なし: 巡航速度 (約315) へ自動収束</li>
+                    </ul>
+                    <li><strong>カメラ切り替え</strong>: <kbd>V</kbd> キー (三人称チェイス / コックピット主観)</li>
+                    <li><strong>機銃発射 (Fire)</strong>: <kbd>C</kbd> キー または <kbd>左クリック</kbd></li>
+                </ul>
+                <div class="dogfight-tips">
+                    <strong>💡 ドッグファイトのコツ:</strong><br>
+                    旋回するときは、速度が <strong>300〜315 (緑色のゾーン)</strong> になるよう、ブレーキとバーナーを細かく調整（スロットルワーク）してください。この速度域でのみ、<strong>最大の旋回率 (310がベスト)</strong> が得られます。速度が速すぎたり遅すぎたりすると旋回半径が広がり、敵機に背後を取られます！
+                </div>
+            </div>
+            <div class="difficulty-selection">
+                <h3>作戦難易度 (Difficulty Level)</h3>
+                <div class="diff-buttons">
+                    <button type="button" id="diff-rookie" class="diff-btn" data-level="rookie">ROOKIE (訓練生)</button>
+                    <button type="button" id="diff-veteran" class="diff-btn active" data-level="veteran">VETERAN (一般兵)</button>
+                    <button type="button" id="diff-ace" class="diff-btn" data-level="ace">ACE (精鋭)</button>
+                </div>
+            </div>
+            <button id="start-btn" class="neon-btn">発進 (TAKE OFF)</button>
+        </div>
+    </div>
+
+    <div id="gameover-overlay" class="overlay-screen hidden">
+        <div class="overlay-content">
+            <h1 class="neon-text critical">CRASHED / SHOT DOWN</h1>
+            <p class="subtitle">機体が大破しました。</p>
+            <button id="restart-btn" class="neon-btn critical-btn">再出撃 (RESPAWN)</button>
+        </div>
+    </div>
+
+    <div id="victory-overlay" class="overlay-screen hidden">
+        <div class="overlay-content">
+            <h1 class="neon-text victory">MISSION ACCOMPLISHED</h1>
+            <p class="subtitle">敵機をすべて撃墜しました！</p>
+            <button id="victory-btn" class="neon-btn victory-btn">再挑戦 (PLAY AGAIN)</button>
+        </div>
+    </div>
+
+    <!-- Main Game Script Modules (Loaded sequentially to bypass CORS over file:// protocol) -->
+    <script src="js/constants.js"></script>
+    <script src="js/models.js"></script>
+    <script src="js/aircraft.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/weapons.js"></script>
+    <script src="js/hud.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,748 @@
+/* Browser Flight HUD & Interface Styles */
+
+:root {
+    --neon-blue: #00f0ff;
+    --neon-green: #39ff14;
+    --neon-red: #ff3131;
+    --neon-yellow: #fffb00;
+    --glow-blue: 0 0 10px rgba(0, 240, 255, 0.6);
+    --glow-green: 0 0 10px rgba(57, 255, 20, 0.6);
+    --glow-red: 0 0 10px rgba(255, 49, 49, 0.6);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #050811;
+    font-family: 'Courier New', Courier, monospace, sans-serif;
+    color: var(--neon-blue);
+}
+
+#gameCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+/* --- HUD General Layout --- */
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    pointer-events: none; /* Let clicks pass through to canvas if needed */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px;
+}
+
+/* --- HUD Panels --- */
+.hud-panel {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 120px;
+    background: rgba(5, 12, 24, 0.4);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    padding: 15px 10px;
+    border-radius: 4px;
+    text-shadow: var(--glow-blue);
+    box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.1);
+}
+
+.left-panel {
+    left: 40px;
+    border-left: 3px solid var(--neon-blue);
+}
+
+.right-panel {
+    right: 40px;
+    border-right: 3px solid var(--neon-blue);
+}
+
+.hud-label {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgba(0, 240, 255, 0.7);
+    margin-bottom: 5px;
+}
+
+.hud-value-container {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+#speed-value, #alt-value {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.hud-unit {
+    font-size: 12px;
+    color: rgba(0, 240, 255, 0.7);
+}
+
+/* --- HUD Bar System --- */
+.bar-container {
+    position: relative;
+    width: 12px;
+    height: 200px;
+    background: rgba(0, 240, 255, 0.1);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    margin: 0 auto;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.hud-bar {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 50%; /* Set dynamically */
+    background: var(--neon-blue);
+    box-shadow: var(--glow-blue);
+    transition: height 0.05s linear;
+}
+
+/* Corner Speed Optimal Zone Overlay (Only on Speedbar) */
+.speed-bar-container {
+    border-color: rgba(0, 240, 255, 0.4);
+}
+
+/* BF3 style Corner Speed Target Zone: 300 to 315 on a scale of 100 to 400 */
+/* (300-100)/(400-100) = 200/300 = 66.6% to (315-100)/(400-100) = 215/300 = 71.6% */
+.corner-zone {
+    position: absolute;
+    bottom: 66.6%;
+    height: 5%; /* 300-315 is roughly 5% height on a 100-400 speed range */
+    width: 100%;
+    background: rgba(57, 255, 20, 0.3);
+    border-top: 1px solid var(--neon-green);
+    border-bottom: 1px solid var(--neon-green);
+    box-shadow: 0 0 5px rgba(57, 255, 20, 0.5);
+    z-index: 2;
+}
+
+#throttle-state {
+    text-align: center;
+    font-weight: bold;
+    font-size: 14px;
+    margin-top: 10px;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 5px rgba(255, 251, 0, 0.5);
+}
+
+/* Speedometer/Altimeter dynamic color if optimal turning */
+.optimal-speed {
+    color: var(--neon-green) !important;
+    text-shadow: var(--glow-green) !important;
+}
+
+.left-panel.optimal-speed {
+    border-left-color: var(--neon-green);
+    border-color: rgba(57, 255, 20, 0.5);
+}
+
+/* --- Reticle & Target Box --- */
+#reticle-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 300px;
+    height: 300px;
+}
+
+#crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--neon-blue);
+    border-radius: 50%;
+}
+
+#crosshair::before, #crosshair::after {
+    content: '';
+    position: absolute;
+    background: var(--neon-blue);
+}
+#crosshair::before {
+    top: 50%;
+    left: -10px;
+    width: 8px;
+    height: 2px;
+    transform: translateY(-50%);
+}
+#crosshair::after {
+    top: 50%;
+    right: -10px;
+    width: 8px;
+    height: 2px;
+    transform: translateY(-50%);
+}
+
+/* Target Box (Enemy Marker) */
+#target-box {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border: 1px rgba(255, 49, 49, 0.3) dashed;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.box-corner {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--neon-red);
+}
+.tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+.tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+.bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+.br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+#target-info {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+    white-space: nowrap;
+}
+
+/* Lead Target Indicator (Aim Assist) */
+#lead-indicator {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 12;
+}
+
+.lead-circle {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--neon-yellow);
+    border-radius: 50%;
+    box-shadow: 0 0 5px rgba(255, 251, 0, 0.8);
+    display: inline-block;
+}
+
+.lead-dist {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 5px rgba(255, 251, 0, 0.8);
+    white-space: nowrap;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* --- Artificial Horizon & Pitch Ladder --- */
+#horizon-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+#horizon-line {
+    position: absolute;
+    width: 240px;
+    height: 1px;
+    border-top: 1px dashed rgba(0, 240, 255, 0.4);
+}
+
+#pitch-ladder {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 150px;
+}
+
+.pitch-line {
+    position: relative;
+    width: 60px;
+    height: 40px; /* distance between lines */
+    border-top: 1px solid rgba(0, 240, 255, 0.4);
+    display: flex;
+    justify-content: space-between;
+}
+
+.pitch-line span {
+    position: absolute;
+    font-size: 9px;
+    color: rgba(0, 240, 255, 0.6);
+    top: -12px;
+}
+.pitch-line span:first-child { left: -18px; }
+.pitch-line span:last-child { right: -18px; }
+
+.pitch-line.zero {
+    width: 100px;
+    border-top: 2px solid rgba(0, 240, 255, 0.7);
+}
+
+.pitch-line.m5, .pitch-line.m10 {
+    border-top-style: dashed;
+}
+
+/* --- Top HP Panel --- */
+#top-panel {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 40px;
+}
+
+.hp-container {
+    display: flex;
+    flex-direction: column;
+    width: 250px;
+    text-shadow: var(--glow-blue);
+}
+
+.hp-container span {
+    font-size: 12px;
+    margin-bottom: 5px;
+    letter-spacing: 1px;
+}
+
+.hp-bar-outer {
+    width: 100%;
+    height: 12px;
+    background: rgba(0, 240, 255, 0.1);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.hp-bar-inner {
+    width: 100%;
+    height: 100%;
+    background: var(--neon-blue);
+    box-shadow: var(--glow-blue);
+    transition: width 0.1s ease;
+}
+
+.enemy-hp-container {
+    text-shadow: var(--glow-red);
+    color: var(--neon-red);
+}
+
+.enemy-hp-container .hp-bar-outer {
+    background: rgba(255, 49, 49, 0.1);
+    border-color: rgba(255, 49, 49, 0.3);
+}
+
+.enemy-hp-container .hp-bar-inner {
+    background: var(--neon-red);
+    box-shadow: var(--glow-red);
+}
+
+/* --- Notifications/Alerts --- */
+#warning-panel, #low-alt-warning, #high-alt-warning, #optimum-turn-panel {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 18px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 15px;
+    text-align: center;
+    z-index: 20;
+}
+
+#warning-panel {
+    bottom: 300px;
+    background: rgba(255, 49, 49, 0.2);
+    border: 1px solid var(--neon-red);
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+    animation: flash 0.5s infinite alternate;
+}
+
+#low-alt-warning {
+    bottom: 260px;
+    background: rgba(255, 159, 0, 0.2);
+    border: 1px solid #ff9f00;
+    color: #ff9f00;
+    text-shadow: 0 0 10px rgba(255, 159, 0, 0.6);
+    animation: flash 0.5s infinite alternate;
+}
+
+#high-alt-warning {
+    bottom: 220px;
+    background: rgba(255, 49, 49, 0.2);
+    border: 1px solid var(--neon-red);
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+    animation: flash 0.5s infinite alternate;
+}
+
+#optimum-turn-panel {
+    bottom: 180px;
+    background: rgba(57, 255, 20, 0.2);
+    border: 1px solid var(--neon-green);
+    color: var(--neon-green);
+    text-shadow: var(--glow-green);
+}
+
+@keyframes flash {
+    0% { opacity: 0.3; }
+    100% { opacity: 1; }
+}
+
+/* --- Overlay Screens (Start, GameOver, Victory) --- */
+.overlay-screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(5, 8, 17, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.overlay-content {
+    max-width: 600px;
+    width: 90%;
+    background: rgba(10, 18, 36, 0.9);
+    border: 2px solid var(--neon-blue);
+    border-radius: 8px;
+    padding: 30px;
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.3), inset 0 0 15px rgba(0, 240, 255, 0.1);
+    text-align: center;
+    pointer-events: auto; /* Ensure child buttons receive clicks */
+}
+
+.neon-text {
+    font-size: 36px;
+    letter-spacing: 4px;
+    color: var(--neon-blue);
+    text-shadow: var(--glow-blue);
+    margin-bottom: 5px;
+}
+
+.neon-text.critical {
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+}
+
+.neon-text.victory {
+    color: var(--neon-green);
+    text-shadow: var(--glow-green);
+}
+
+.subtitle {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 25px;
+    letter-spacing: 2px;
+}
+
+.controls-guide {
+    text-align: left;
+    margin-bottom: 25px;
+    color: #a0c0d8;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 20px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 240, 255, 0.1);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.controls-guide h3 {
+    color: var(--neon-blue);
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.controls-guide ul {
+    list-style-type: none;
+    margin-bottom: 15px;
+}
+
+.controls-guide li {
+    margin-bottom: 8px;
+}
+
+kbd {
+    background: rgba(0, 240, 255, 0.2);
+    border: 1px solid var(--neon-blue);
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-weight: bold;
+    color: white;
+    font-size: 10px;
+}
+
+.dogfight-tips {
+    border-top: 1px dashed rgba(0, 240, 255, 0.2);
+    padding-top: 10px;
+    font-size: 11px;
+    color: #e0f0ff;
+}
+
+.neon-btn {
+    background: transparent;
+    border: 2px solid var(--neon-blue);
+    border-radius: 4px;
+    color: var(--neon-blue);
+    font-size: 18px;
+    font-weight: bold;
+    font-family: inherit;
+    padding: 12px 30px;
+    cursor: pointer;
+    text-shadow: var(--glow-blue);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+    transition: all 0.2s ease;
+    pointer-events: auto; /* Enable clicks on buttons */
+}
+
+.neon-btn:hover {
+    background: var(--neon-blue);
+    color: #050811;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
+    text-shadow: none;
+}
+
+.critical-btn {
+    border-color: var(--neon-red);
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+    box-shadow: 0 0 10px rgba(255, 49, 49, 0.1);
+}
+
+.critical-btn:hover {
+    background: var(--neon-red);
+    color: #050811;
+    box-shadow: 0 0 20px rgba(255, 49, 49, 0.6);
+}
+
+.victory-btn {
+    border-color: var(--neon-green);
+    color: var(--neon-green);
+    text-shadow: var(--glow-green);
+    box-shadow: 0 0 10px rgba(57, 255, 20, 0.1);
+}
+
+.victory-btn:hover {
+    background: var(--neon-green);
+    color: #050811;
+    box-shadow: 0 0 20px rgba(57, 255, 20, 0.6);
+}
+
+/* --- Off-Screen Target Threat Indicator --- */
+#offscreen-indicator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 60px;
+    height: 60px;
+    pointer-events: none;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* We'll use JS to calculate top/left or transform offset from center */
+}
+
+.arrow-icon {
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 12px solid var(--neon-red);
+    filter: drop-shadow(var(--glow-red));
+}
+
+.offscreen-dist {
+    font-size: 10px;
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+    margin-top: 4px;
+    white-space: nowrap;
+    background: rgba(5, 8, 17, 0.6);
+    padding: 2px 4px;
+    border-radius: 2px;
+}
+
+/* --- Difficulty Selection UI --- */
+.difficulty-selection {
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.difficulty-selection h3 {
+    font-size: 14px;
+    color: rgba(0, 240, 255, 0.8);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+}
+
+.diff-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.diff-btn {
+    background: rgba(5, 8, 17, 0.6);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    color: rgba(0, 240, 255, 0.6);
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    pointer-events: auto; /* Enable clicks */
+}
+
+.diff-btn:hover {
+    border-color: var(--neon-blue);
+    color: var(--neon-blue);
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+}
+
+.diff-btn.active {
+    background: var(--neon-blue);
+    color: #050811;
+    border-color: var(--neon-blue);
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
+    text-shadow: none;
+}
+
+/* --- Air Radar (Air Defense Radar) --- */
+#air-radar {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 130px;
+    height: 130px;
+    background: rgba(5, 12, 24, 0.5);
+    border: 2px solid rgba(0, 240, 255, 0.35);
+    border-radius: 50%;
+    box-shadow: inset 0 0 15px rgba(0, 240, 255, 0.2), var(--glow-blue);
+    pointer-events: none;
+    z-index: 15;
+    overflow: hidden;
+}
+
+/* Sweeper scanner line */
+#radar-sweep {
+    position: absolute;
+    width: 50%;
+    height: 50%;
+    background: linear-gradient(45deg, rgba(0, 240, 255, 0.3) 0%, transparent 80%);
+    transform-origin: bottom right;
+    top: 0;
+    left: 0;
+    animation: radar-sweep-anim 3s linear infinite;
+    border-right: 1px dashed rgba(0, 240, 255, 0.3);
+}
+
+@keyframes radar-sweep-anim {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Radar concentric grid circle */
+#radar-grid-circle {
+    position: absolute;
+    top: 25%;
+    left: 25%;
+    width: 50%;
+    height: 50%;
+    border: 1px dashed rgba(0, 240, 255, 0.25);
+    border-radius: 50%;
+}
+
+/* Radar Center (Self Player ▲) */
+#radar-self {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 9px solid var(--neon-blue);
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(var(--glow-blue));
+}
+
+/* Radar Enemy Marker */
+#radar-enemy {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    z-index: 16;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.radar-icon {
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+    line-height: 1;
+}
+
+.radar-label {
+    font-size: 8px;
+    color: rgba(255, 49, 49, 0.85);
+    text-shadow: 0 0 3px rgba(255, 49, 49, 0.5);
+    white-space: nowrap;
+    margin-top: 1px;
+    background: rgba(5, 8, 17, 0.65);
+    padding: 1px 3px;
+    border-radius: 2px;
+}
