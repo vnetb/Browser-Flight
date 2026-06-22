@@ -665,12 +665,14 @@ class Game {
 
         // Disable autoClear so we can layer rendering viewports on a single canvas
         this.renderer.autoClear = false;
-        this.renderer.clear();
 
-        // 1. Render Main Viewport (Full Screen - Player View)
+        // Reset viewport and scissor to full screen BEFORE clearing to ensure the entire screen clears properly
         this.renderer.setViewport(0, 0, width, height);
         this.renderer.setScissor(0, 0, width, height);
         this.renderer.setScissorTest(true);
+        this.renderer.clear();
+
+        // 1. Render Main Viewport (Full Screen - Player View)
         this.renderer.render(this.scene, this.camera);
 
         // 2. Render PiP Viewport (Top Right - Enemy View)
