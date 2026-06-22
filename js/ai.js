@@ -22,6 +22,35 @@ function updateAI(ai, player, difficulty, deltaTime) {
         ai.evadeDuration = 0;
     }
 
+    // Tail-chase detection: Check if player is behind AI and aiming at AI
+    const dirToPlayer = toPlayer.clone().normalize();
+    const aiForward = new THREE.Vector3(0, 0, -1).applyQuaternion(ai.quaternion);
+    const isPlayerBehind = dirToPlayer.dot(aiForward) < -0.4; // Player is behind AI (within ~113 degree cone)
+
+    const dirToEnemy = new THREE.Vector3().subVectors(ai.position, player.position).normalize();
+    const playerForward = new THREE.Vector3(0, 0, -1).applyQuaternion(player.quaternion);
+    const isPlayerTargeting = dirToEnemy.dot(playerForward) > 0.85; // Player is facing AI (within ~31 degree cone)
+
+    const isBeingChased = isPlayerBehind && isPlayerTargeting && dist < 900 && ai.totalTime >= 8.0;
+
+    // Trigger evasion if we are being chased and evasion is off cooldown
+    if (isBeingChased && ai.evadeCooldown <= 0 && ai.aiState !== 'evade') {
+        ai.aiState = 'evade';
+        ai.stateTimer = 0;
+        ai.evadeDuration = 0;
+        
+        if (difficulty === 'ace') {
+            ai.evadeMaxDuration = 1.2; // Ace evades in a very short, sharp burst
+            ai.evadeCooldown = 10.0;   // High cooldown to prevent constant evading
+        } else if (difficulty === 'veteran') {
+            ai.evadeMaxDuration = 2.0; // Veteran evades for 2.0s
+            ai.evadeCooldown = 7.0;
+        } else {
+            ai.evadeMaxDuration = 3.0; // Rookie evades for 3.0s
+            ai.evadeCooldown = 5.0;
+        }
+    }
+
     // Force transition out of evasion if limits are exceeded (Checked every frame)
     let forceChase = false;
     
@@ -29,13 +58,16 @@ function updateAI(ai, player, difficulty, deltaTime) {
         forceChase = true; // Relentlessly chase during the first 8 seconds (ensures head-on pass)
     } else if (dist > 1000) {
         forceChase = true; // Relentlessly chase if distance exceeds 1000m (prevents getting lost)
-    } else if (difficulty !== 'rookie') {
-        if (dist > 1200) {
-            forceChase = true; // Don't let AI run too far away
+    } else {
+        const maxDuration = ai.evadeMaxDuration || (difficulty === 'rookie' ? 3.0 : 2.0);
+        if (ai.aiState === 'evade' && ai.evadeDuration > maxDuration) {
+            forceChase = true;
+            if (!(ai.evadeCooldown > 0)) {
+                ai.evadeCooldown = difficulty === 'ace' ? 10.0 : (difficulty === 'veteran' ? 7.0 : 5.0);
+            }
         }
-        if (ai.aiState === 'evade' && ai.evadeDuration > 2.0) {
-            forceChase = true; // Maximum evade duration 2 seconds
-            ai.evadeCooldown = 8.0; // Cool down before next evasion (8 seconds)
+        if (difficulty !== 'rookie' && dist > 1200) {
+            forceChase = true; // Don't let AI run too far away
         }
     }
 
@@ -51,6 +83,8 @@ function updateAI(ai, player, difficulty, deltaTime) {
             // Rookie evades when close, Veteran and Ace will NOT evade to stay on tail
             if (difficulty === 'rookie') {
                 ai.aiState = 'evade';
+                ai.evadeMaxDuration = 3.0;
+                ai.evadeCooldown = 5.0;
             } else {
                 ai.aiState = 'chase';
             }
