@@ -15,6 +15,7 @@ class Game {
         this.lastTime = performance.now();
         this.gameState = 'menu'; // menu, playing, gameover, victory
         this.cameraMode = 'chase'; // 'chase' or 'cockpit'
+        this.cameraTarget = 'player'; // 'player' or 'enemy' (debug track)
         this.difficulty = 'veteran'; // rookie, veteran, ace
         
         // Mouse deltas for pointer lock
@@ -222,9 +223,32 @@ class Game {
             const k = e.key.toLowerCase();
             this.keys[k] = true;
             
-            // Toggle Camera
+            // Toggle Camera (Chase vs Cockpit)
             if (k === 'v' && this.gameState === 'playing') {
                 this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
+            }
+            
+            // Toggle Camera Target (Player vs Enemy)
+            if (k === 't' && this.gameState === 'playing') {
+                this.cameraTarget = this.cameraTarget === 'player' ? 'enemy' : 'player';
+                const statusEl = document.getElementById('camera-status');
+                statusEl.innerText = `VIEW: ${this.cameraTarget.toUpperCase()}`;
+                if (this.cameraTarget === 'enemy') {
+                    statusEl.classList.remove('hidden');
+                } else {
+                    statusEl.classList.add('hidden');
+                }
+            }
+            
+            // Escape key down to Pause/Resume
+            if (e.key === 'Escape') {
+                if (this.gameState === 'playing') {
+                    e.preventDefault();
+                    this.pauseGame();
+                } else if (this.gameState === 'paused') {
+                    e.preventDefault();
+                    this.resumeGame();
+                }
             }
             
             // Disable default scrolling behavior for game keys
@@ -235,6 +259,13 @@ class Game {
 
         window.addEventListener('keyup', (e) => {
             this.keys[e.key.toLowerCase()] = false;
+        });
+
+        // Pointer Lock listener to pause automatically on Esc or losing focus
+        document.addEventListener('pointerlockchange', () => {
+            if (document.pointerLockElement !== this.canvas && this.gameState === 'playing') {
+                this.pauseGame();
+            }
         });
 
         // Mouse Move listener
@@ -293,6 +324,22 @@ class Game {
                 btn.blur(); // Remove focus
             });
         });
+
+        // Pause Menu Buttons
+        document.getElementById('resume-btn').addEventListener('click', () => {
+            this.resumeGame();
+        });
+        document.getElementById('pause-restart-btn').addEventListener('click', () => {
+            this.resumeGame();
+            this.resetGame();
+            this.startGame();
+        });
+        document.getElementById('quit-btn').addEventListener('click', () => {
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('overlay').classList.remove('hidden');
+            this.resetGame();
+            this.gameState = 'menu';
+        });
     }
 
     applyDifficultySettings() {
@@ -304,6 +351,33 @@ class Game {
         } else {
             this.enemy.fireCooldown = 0.25;
         }
+    }
+
+    pauseGame() {
+        if (this.gameState !== 'playing') return;
+        this.gameState = 'paused';
+        
+        // Show pause overlay screen
+        document.getElementById('pause-overlay').classList.remove('hidden');
+        
+        // Release pointer lock so cursor is visible
+        if (document.pointerLockElement === this.canvas) {
+            document.exitPointerLock();
+        }
+    }
+
+    resumeGame() {
+        if (this.gameState !== 'paused') return;
+        this.gameState = 'playing';
+        
+        // Hide pause overlay screen
+        document.getElementById('pause-overlay').classList.add('hidden');
+        
+        // Re-request pointer lock
+        this.canvas.requestPointerLock();
+        
+        // Reset lastTime to prevent delta spikes from the pause duration
+        this.lastTime = performance.now();
     }
 
     startGame() {
@@ -425,7 +499,7 @@ class Game {
 
     // --- DYNAMIC CAMERA CONTROLLER ---
     updateCamera(deltaTime) {
-        if (this.gameState !== 'playing') {
+        if (this.gameState !== 'playing' && this.gameState !== 'paused') {
             const time = performance.now() * 0.0003;
             this.camera.position.set(Math.sin(time) * 120, 520, Math.cos(time) * 120);
             this.camera.lookAt(new THREE.Vector3(0, 500, 0));
@@ -433,24 +507,26 @@ class Game {
             return;
         }
 
+        const activePlane = this.cameraTarget === 'enemy' ? this.enemy : this.player;
+
         if (this.cameraMode === 'cockpit') {
             // First Person Cockpit View
-            const cockpitOffset = new THREE.Vector3(0, 0.7, -1.2).applyQuaternion(this.player.quaternion);
-            this.camera.position.copy(this.player.position).add(cockpitOffset);
+            const cockpitOffset = new THREE.Vector3(0, 0.7, -1.2).applyQuaternion(activePlane.quaternion);
+            this.camera.position.copy(activePlane.position).add(cockpitOffset);
 
-            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.player.quaternion);
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(activePlane.quaternion);
             const targetLook = this.camera.position.clone().add(forward.multiplyScalar(100));
             this.camera.lookAt(targetLook);
 
-            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.player.quaternion);
+            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(activePlane.quaternion);
             this.camera.up.copy(planeUp);
         } else {
             // Third Person Chase View (Dynamic G-Lag & Roll blend)
-            const idealOffset = new THREE.Vector3(0, 5, 26).applyQuaternion(this.player.quaternion);
-            const idealLookAt = new THREE.Vector3(0, 2, -15).applyQuaternion(this.player.quaternion);
+            const idealOffset = new THREE.Vector3(0, 5, 26).applyQuaternion(activePlane.quaternion);
+            const idealLookAt = new THREE.Vector3(0, 2, -15).applyQuaternion(activePlane.quaternion);
 
-            const targetCamPos = this.player.position.clone().add(idealOffset);
-            const targetCamLookAt = this.player.position.clone().add(idealLookAt);
+            const targetCamPos = activePlane.position.clone().add(idealOffset);
+            const targetCamLookAt = activePlane.position.clone().add(idealLookAt);
 
             const camFollowStrength = 0.12 * (60 * deltaTime);
             this.camera.position.lerp(targetCamPos, camFollowStrength);
@@ -463,7 +539,7 @@ class Game {
             
             this.camera.lookAt(this.currentLookAt);
 
-            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.player.quaternion);
+            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(activePlane.quaternion);
             const worldUp = new THREE.Vector3(0, 1, 0);
             
             const cameraUp = new THREE.Vector3().lerpVectors(worldUp, planeUp, 0.4).normalize();
@@ -489,6 +565,10 @@ class Game {
             this.player.update(deltaTime, this.keys, this.mouseDeltaX, this.mouseDeltaY, (dmg) => this.damagePlayer(dmg));
             this.enemy.update(deltaTime, null, 0, 0, (dmg) => this.damageEnemy(dmg));
             
+            // Emit wingtip trails for both aircraft
+            createWingtipTrail(this.player, this.scene, this.particles);
+            createWingtipTrail(this.enemy, this.scene, this.particles);
+            
             // Player Shooting controls (Manual click/key or Auto-fire when target is locked in front)
             const toEnemy = new THREE.Vector3().subVectors(this.enemy.position, this.player.position);
             const enemyDist = toEnemy.length();
@@ -513,12 +593,20 @@ class Game {
             updateParticles(deltaTime, this.scene, this.particles);
             this.updateGrid();
         } else {
-            updateParticles(deltaTime, this.scene, this.particles);
+            // Freeze dynamic updates but let particles fade out if not paused
+            if (this.gameState !== 'paused') {
+                updateParticles(deltaTime, this.scene, this.particles);
+            }
         }
 
         // Camera and HUD
-        this.updateCamera(deltaTime);
-        updateHUD(this.gameState, this.player, this.enemy, this.camera, this.difficulty);
+        // If paused, we pass deltaTime as 0 so camera interpolation is frozen/static
+        this.updateCamera(this.gameState === 'paused' ? 0 : deltaTime);
+        
+        // Feed the active and targeted plane depending on camera tracking selection
+        const activePlane = this.cameraTarget === 'enemy' ? this.enemy : this.player;
+        const targetPlane = this.cameraTarget === 'enemy' ? this.player : this.enemy;
+        updateHUD(this.gameState, activePlane, targetPlane, this.camera, this.difficulty);
 
         // Render Frame
         this.renderer.render(this.scene, this.camera);

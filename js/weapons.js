@@ -131,7 +131,69 @@ function updateParticles(deltaTime, scene, particles) {
         }
 
         p.mesh.position.addScaledVector(p.velocity, deltaTime);
-        p.mesh.material.opacity = 1.0 - (p.age / p.maxAge);
+        
+        // Dynamic opacity fade based on initial opacity setting
+        const baseOpacity = p.initialOpacity !== undefined ? p.initialOpacity : 1.0;
+        p.mesh.material.opacity = (1.0 - (p.age / p.maxAge)) * baseOpacity;
+        
         p.mesh.scale.multiplyScalar(0.98); // shrink
     }
+}
+
+/**
+ * Creates vapor trails from the wingtips of an aircraft
+ */
+function createWingtipTrail(plane, scene, particles) {
+    if (plane.health <= 0) return;
+
+    // Wingtip offsets in local coordinates
+    // Based on wing tips (-10, 0, 4) and (10, 0, 4) scaled by MODEL_SCALE (1.3)
+    const leftTipLocal = new THREE.Vector3(-13, 0, 5.2);
+    const rightTipLocal = new THREE.Vector3(13, 0, 5.2);
+
+    // Convert local wingtip positions to world space
+    const leftTipWorld = leftTipLocal.clone().applyQuaternion(plane.quaternion).add(plane.position);
+    const rightTipWorld = rightTipLocal.clone().applyQuaternion(plane.quaternion).add(plane.position);
+
+    const colorHex = plane.isPlayer ? 0x00f0ff : 0xff3131;
+    const geom = new THREE.BoxGeometry(0.35, 0.35, 0.35);
+
+    // Left Wingtip Trail Particle
+    const matLeft = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.6
+    });
+    const pLeft = new THREE.Mesh(geom, matLeft);
+    pLeft.position.copy(leftTipWorld);
+    scene.add(pLeft);
+
+    // Right Wingtip Trail Particle
+    const matRight = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.6
+    });
+    const pRight = new THREE.Mesh(geom, matRight);
+    pRight.position.copy(rightTipWorld);
+    scene.add(pRight);
+
+    // Store in particle list
+    particles.push({
+        mesh: pLeft,
+        velocity: new THREE.Vector3(0, 0, 0),
+        age: 0,
+        maxAge: 1.2, // vapor trail duration in seconds
+        initialOpacity: 0.6,
+        isTrail: true
+    });
+
+    particles.push({
+        mesh: pRight,
+        velocity: new THREE.Vector3(0, 0, 0),
+        age: 0,
+        maxAge: 1.2,
+        initialOpacity: 0.6,
+        isTrail: true
+    });
 }

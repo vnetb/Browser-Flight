@@ -90,6 +90,9 @@
                 </div>
             </div>
         </div>
+        
+        <!-- Camera status indicator (for debug tracking) -->
+        <div id="camera-status" class="hidden">VIEW: PLAYER</div>
 
         <!-- Air Radar (Air Defense Radar) -->
         <div id="air-radar">
@@ -129,6 +132,8 @@
                     </ul>
                     <li><strong>カメラ切り替え</strong>: <kbd>V</kbd> キー (三人称チェイス / コックピット主観)</li>
                     <li><strong>機銃発射 (Fire)</strong>: <kbd>C</kbd> キー または <kbd>左クリック</kbd></li>
+                    <li><strong>カメラ対象切替 (デバッグ)</strong>: <kbd>T</kbd> キー (自機 / 敵機の追従切り替え)</li>
+                    <li><strong>一時停止 (Pause)</strong>: <kbd>ESC</kbd> キー</li>
                 </ul>
                 <div class="dogfight-tips">
                     <strong>💡 ドッグファイトのコツ:</strong><br>
@@ -160,6 +165,19 @@
             <h1 class="neon-text victory">MISSION ACCOMPLISHED</h1>
             <p class="subtitle">敵機をすべて撃墜しました！</p>
             <button id="victory-btn" class="neon-btn victory-btn">再挑戦 (PLAY AGAIN)</button>
+        </div>
+    </div>
+
+    <!-- Pause Overlay Screen -->
+    <div id="pause-overlay" class="overlay-screen hidden">
+        <div class="overlay-content">
+            <h1 class="neon-text">PAUSED</h1>
+            <p class="subtitle">作戦一時中断中 (Tキーでカメラ切替)</p>
+            <div class="pause-menu-buttons">
+                <button id="resume-btn" class="neon-btn">再開 (RESUME)</button>
+                <button id="pause-restart-btn" class="neon-btn critical-btn">再出撃 (RESPAWN)</button>
+                <button id="quit-btn" class="neon-btn critical-btn">タイトルへ (QUIT)</button>
+            </div>
         </div>
     </div>
 

@@ -6,8 +6,12 @@
  * @param {THREE.Camera} camera - Active game rendering camera
  * @param {string} difficulty - Difficulty tier
  */
-function updateHUD(gameState, player, enemy, camera, difficulty) {
+function updateHUD(gameState, activePlane, targetPlane, camera, difficulty) {
     if (gameState !== 'playing') return;
+
+    // Map to player and enemy to keep compatibility with existing HUD calculations
+    const player = activePlane;
+    const enemy = targetPlane;
 
     // 1. Player Speed Knots Calculation
     const spd = Math.round(player.speed);

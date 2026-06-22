@@ -746,3 +746,34 @@ kbd {
     padding: 1px 3px;
     border-radius: 2px;
 }
+
+/* --- Camera Status Indicator (Debug Tracking) --- */
+#camera-status {
+    position: absolute;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 5px rgba(255, 251, 0, 0.8);
+    background: rgba(5, 12, 24, 0.7);
+    border: 1px solid rgba(255, 251, 0, 0.4);
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 2px;
+    z-index: 15;
+}
+
+/* --- Pause Menu Layout --- */
+.pause-menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    margin-top: 25px;
+}
+
+.pause-menu-buttons .neon-btn {
+    width: 250px;
+}
