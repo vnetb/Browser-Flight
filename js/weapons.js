@@ -100,7 +100,7 @@ function updateBullets(deltaTime, scene, bullets, enemyBullets, player, enemy, d
             
             if (distToTarget < HITBOX_RADIUS) {
                 createHitExplosion(b.position, targetPlane.quaternion, 5, scene, particles);
-                onHit(10); // Apply standard 10 damage points
+                onHit(10, 'gunfire'); // Apply standard 10 damage points
                 
                 // Clean up hit bullet
                 scene.remove(b.mesh);

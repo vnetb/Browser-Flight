@@ -388,6 +388,7 @@ class Game {
         this.applyDifficultySettings();
         
         this.gameState = 'playing';
+        this.endReason = 'gunfire'; // Reset default end reason
         this.lastTime = performance.now();
         
         this.canvas.requestPointerLock();
@@ -403,8 +404,28 @@ class Game {
         }
 
         if (victory) {
+            let label = "敵機の撃墜に成功！";
+            if (this.endReason === 'crash') {
+                label = "敵機が地面に激突し自滅しました。";
+            } else if (this.endReason === 'ceiling_instant' || this.endReason === 'ceiling_damage') {
+                label = "敵機が高度制限を超過し大破しました。";
+            }
+            const labelEl = document.getElementById('victory-reason');
+            if (labelEl) labelEl.innerText = label;
+            
             document.getElementById('victory-overlay').classList.remove('hidden');
         } else {
+            let label = "敵機に撃墜されました。";
+            if (this.endReason === 'crash') {
+                label = "地面に激突しました。";
+            } else if (this.endReason === 'ceiling_instant') {
+                label = "限界高度（10000ft）を超過し大破しました。";
+            } else if (this.endReason === 'ceiling_damage') {
+                label = "高高度の気圧により機体が大破しました。";
+            }
+            const labelEl = document.getElementById('gameover-reason');
+            if (labelEl) labelEl.innerText = label;
+
             document.getElementById('gameover-overlay').classList.remove('hidden');
         }
     }
@@ -461,24 +482,26 @@ class Game {
         document.getElementById('enemy-hp-bar').style.width = '100%';
     }
 
-    damagePlayer(amount) {
+    damagePlayer(amount, reason = 'gunfire') {
         if (this.gameState !== 'playing') return;
         this.player.health = Math.max(0, this.player.health - amount);
         document.getElementById('player-hp-bar').style.width = `${this.player.health}%`;
 
         if (this.player.health <= 0) {
+            this.endReason = reason;
             createHitExplosion(this.player.position, this.player.quaternion, 40, this.scene, this.particles);
             this.scene.remove(this.player.mesh);
             this.endGame(false);
         }
     }
 
-    damageEnemy(amount) {
+    damageEnemy(amount, reason = 'gunfire') {
         if (this.gameState !== 'playing') return;
         this.enemy.health = Math.max(0, this.enemy.health - amount);
         document.getElementById('enemy-hp-bar').style.width = `${this.enemy.health}%`;
 
         if (this.enemy.health <= 0) {
+            this.endReason = reason;
             createHitExplosion(this.enemy.position, this.enemy.quaternion, 50, this.scene, this.particles);
             this.scene.remove(this.enemy.mesh);
             this.endGame(true);
@@ -586,9 +609,9 @@ class Game {
                 fireGun(this.enemy, true, this.scene, this.enemyBullets);
             }
 
-            // Update aircraft physics
-            this.player.update(deltaTime, this.keys, this.mouseDeltaX, this.mouseDeltaY, (dmg) => this.damagePlayer(dmg));
-            this.enemy.update(deltaTime, null, 0, 0, (dmg) => this.damageEnemy(dmg));
+            // Update aircraft physics (passing damage handlers with reason tracking)
+            this.player.update(deltaTime, this.keys, this.mouseDeltaX, this.mouseDeltaY, (dmg, reason) => this.damagePlayer(dmg, reason));
+            this.enemy.update(deltaTime, null, 0, 0, (dmg, reason) => this.damageEnemy(dmg, reason));
             
             // Emit wingtip trails for both aircraft
             createWingtipTrail(this.player, this.scene, this.particles);

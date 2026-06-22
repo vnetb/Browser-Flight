@@ -101,13 +101,13 @@ class Aircraft {
         // Altitude-based Damage Logic
         const currentAlt = this.position.y * 3.28;
         if (currentAlt >= 10000) {
-            damageCallback(100);
+            damageCallback(100, 'ceiling_instant');
         } else if (currentAlt > 8000) {
             // Gradual decay: scales from 8 HP/sec at 8000 ft to 20 HP/sec at 10000 ft
             const pct = (currentAlt - 8000) / 2000;
             const decayRate = 8 + pct * 12; // 8 to 20 HP/sec
             const damageThisFrame = decayRate * deltaTime;
-            damageCallback(damageThisFrame);
+            damageCallback(damageThisFrame, 'ceiling_damage');
         }
 
         // B. Speed Drag & Power Calculation
@@ -175,7 +175,7 @@ class Aircraft {
         if (this.position.y < 5) {
             this.position.y = 5;
             this.velocity.y = 0;
-            damageCallback(100); // crash is instant death
+            damageCallback(100, 'crash'); // crash is instant death
         }
 
         // F. Apply visual rotation/position to the 3D meshes
