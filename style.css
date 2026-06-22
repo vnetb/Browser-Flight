@@ -747,22 +747,30 @@ kbd {
     border-radius: 2px;
 }
 
-/* --- Camera Status Indicator (Debug Tracking) --- */
-#camera-status {
+/* --- Picture-in-Picture Target Camera Frame --- */
+#pip-frame {
     position: absolute;
     top: 80px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 12px;
-    font-weight: bold;
-    color: var(--neon-yellow);
-    text-shadow: 0 0 5px rgba(255, 251, 0, 0.8);
-    background: rgba(5, 12, 24, 0.7);
-    border: 1px solid rgba(255, 251, 0, 0.4);
-    padding: 4px 10px;
+    right: 40px;
+    width: 320px;
+    height: 180px; /* 16:9 Aspect Ratio */
+    border: 2px solid var(--neon-red);
+    box-shadow: 0 0 15px rgba(255, 49, 49, 0.4), inset 0 0 10px rgba(255, 49, 49, 0.2);
+    background: transparent;
+    pointer-events: none;
+    z-index: 5;
     border-radius: 4px;
-    letter-spacing: 2px;
-    z-index: 15;
+}
+
+.pip-label {
+    position: absolute;
+    top: -18px;
+    left: 5px;
+    font-size: 10px;
+    font-weight: bold;
+    color: var(--neon-red);
+    text-shadow: var(--glow-red);
+    letter-spacing: 1px;
 }
 
 /* --- Pause Menu Layout --- */

@@ -155,14 +155,15 @@ function createWingtipTrail(plane, scene, particles) {
     const leftTipWorld = leftTipLocal.clone().applyQuaternion(plane.quaternion).add(plane.position);
     const rightTipWorld = rightTipLocal.clone().applyQuaternion(plane.quaternion).add(plane.position);
 
-    const colorHex = plane.isPlayer ? 0x00f0ff : 0xff3131;
-    const geom = new THREE.BoxGeometry(0.35, 0.35, 0.35);
+    // Bright Neon Hot Pink (0xff0055) for enemy to stand out dramatically against purple fog
+    const colorHex = plane.isPlayer ? 0x00f0ff : 0xff0055;
+    const geom = new THREE.BoxGeometry(0.55, 0.55, 0.55); // Increased size from 0.35 to 0.55 for higher visibility
 
     // Left Wingtip Trail Particle
     const matLeft = new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: 0.6
+        opacity: 0.8
     });
     const pLeft = new THREE.Mesh(geom, matLeft);
     pLeft.position.copy(leftTipWorld);
@@ -172,7 +173,7 @@ function createWingtipTrail(plane, scene, particles) {
     const matRight = new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: 0.6
+        opacity: 0.8
     });
     const pRight = new THREE.Mesh(geom, matRight);
     pRight.position.copy(rightTipWorld);
@@ -184,7 +185,7 @@ function createWingtipTrail(plane, scene, particles) {
         velocity: new THREE.Vector3(0, 0, 0),
         age: 0,
         maxAge: 1.2, // vapor trail duration in seconds
-        initialOpacity: 0.6,
+        initialOpacity: 0.8,
         isTrail: true
     });
 
@@ -193,7 +194,7 @@ function createWingtipTrail(plane, scene, particles) {
         velocity: new THREE.Vector3(0, 0, 0),
         age: 0,
         maxAge: 1.2,
-        initialOpacity: 0.6,
+        initialOpacity: 0.8,
         isTrail: true
     });
 }

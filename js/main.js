@@ -33,6 +33,7 @@ class Game {
         this.scene.fog = new THREE.FogExp2(0x381c5a, 0.00025); // Vibrant purple/magenta fog for twilight horizon
 
         this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 1, 10000);
+        this.pipCamera = new THREE.PerspectiveCamera(60, 320 / 180, 1, 10000);
         
         this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -228,15 +229,11 @@ class Game {
                 this.cameraMode = this.cameraMode === 'chase' ? 'cockpit' : 'chase';
             }
             
-            // Toggle Camera Target (Player vs Enemy)
+            // Toggle PiP Viewport visibility (T key)
             if (k === 't' && this.gameState === 'playing') {
-                this.cameraTarget = this.cameraTarget === 'player' ? 'enemy' : 'player';
-                const statusEl = document.getElementById('camera-status');
-                statusEl.innerText = `VIEW: ${this.cameraTarget.toUpperCase()}`;
-                if (this.cameraTarget === 'enemy') {
-                    statusEl.classList.remove('hidden');
-                } else {
-                    statusEl.classList.add('hidden');
+                const pipFrame = document.getElementById('pip-frame');
+                if (pipFrame) {
+                    pipFrame.classList.toggle('hidden');
                 }
             }
             
@@ -384,6 +381,7 @@ class Game {
         document.getElementById('overlay').classList.add('hidden');
         document.getElementById('gameover-overlay').classList.add('hidden');
         document.getElementById('victory-overlay').classList.add('hidden');
+        document.getElementById('pip-frame').classList.remove('hidden'); // Show target camera view
         
         document.getElementById('start-btn').blur();
         
@@ -397,6 +395,7 @@ class Game {
 
     endGame(victory) {
         this.gameState = victory ? 'victory' : 'gameover';
+        document.getElementById('pip-frame').classList.add('hidden'); // Hide target camera view
         
         // Release pointer lock so mouse cursor is visible
         if (document.pointerLockElement === this.canvas) {
@@ -413,6 +412,7 @@ class Game {
     resetGame() {
         document.getElementById('restart-btn').blur();
         document.getElementById('victory-btn').blur();
+        document.getElementById('pip-frame').classList.add('hidden'); // Hide PiP view on reset
 
         // Clear existing models
         if (this.player && this.player.mesh) this.scene.remove(this.player.mesh);
@@ -507,26 +507,25 @@ class Game {
             return;
         }
 
-        const activePlane = this.cameraTarget === 'enemy' ? this.enemy : this.player;
-
+        // 1. Update Main Camera (always tracking the Player plane)
         if (this.cameraMode === 'cockpit') {
             // First Person Cockpit View
-            const cockpitOffset = new THREE.Vector3(0, 0.7, -1.2).applyQuaternion(activePlane.quaternion);
-            this.camera.position.copy(activePlane.position).add(cockpitOffset);
+            const cockpitOffset = new THREE.Vector3(0, 0.7, -1.2).applyQuaternion(this.player.quaternion);
+            this.camera.position.copy(this.player.position).add(cockpitOffset);
 
-            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(activePlane.quaternion);
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.player.quaternion);
             const targetLook = this.camera.position.clone().add(forward.multiplyScalar(100));
             this.camera.lookAt(targetLook);
 
-            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(activePlane.quaternion);
+            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.player.quaternion);
             this.camera.up.copy(planeUp);
         } else {
             // Third Person Chase View (Dynamic G-Lag & Roll blend)
-            const idealOffset = new THREE.Vector3(0, 5, 26).applyQuaternion(activePlane.quaternion);
-            const idealLookAt = new THREE.Vector3(0, 2, -15).applyQuaternion(activePlane.quaternion);
+            const idealOffset = new THREE.Vector3(0, 5, 26).applyQuaternion(this.player.quaternion);
+            const idealLookAt = new THREE.Vector3(0, 2, -15).applyQuaternion(this.player.quaternion);
 
-            const targetCamPos = activePlane.position.clone().add(idealOffset);
-            const targetCamLookAt = activePlane.position.clone().add(idealLookAt);
+            const targetCamPos = this.player.position.clone().add(idealOffset);
+            const targetCamLookAt = this.player.position.clone().add(idealLookAt);
 
             const camFollowStrength = 0.12 * (60 * deltaTime);
             this.camera.position.lerp(targetCamPos, camFollowStrength);
@@ -539,11 +538,37 @@ class Game {
             
             this.camera.lookAt(this.currentLookAt);
 
-            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(activePlane.quaternion);
+            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.player.quaternion);
             const worldUp = new THREE.Vector3(0, 1, 0);
             
             const cameraUp = new THREE.Vector3().lerpVectors(worldUp, planeUp, 0.4).normalize();
             this.camera.up.copy(cameraUp);
+        }
+
+        // 2. Update PiP Camera (tracking the Enemy plane)
+        if (this.gameState === 'playing' || this.gameState === 'paused') {
+            const idealOffset = new THREE.Vector3(0, 5, 26).applyQuaternion(this.enemy.quaternion);
+            const idealLookAt = new THREE.Vector3(0, 2, -15).applyQuaternion(this.enemy.quaternion);
+
+            const targetCamPos = this.enemy.position.clone().add(idealOffset);
+            const targetCamLookAt = this.enemy.position.clone().add(idealLookAt);
+
+            // Follow the enemy plane with chase-lag
+            const camFollowStrength = 0.12 * (60 * deltaTime);
+            this.pipCamera.position.lerp(targetCamPos, camFollowStrength);
+
+            if (!this.pipCurrentLookAt) {
+                this.pipCurrentLookAt = targetCamLookAt.clone();
+            } else {
+                this.pipCurrentLookAt.lerp(targetCamLookAt, camFollowStrength);
+            }
+            
+            this.pipCamera.lookAt(this.pipCurrentLookAt);
+
+            const planeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.enemy.quaternion);
+            const worldUp = new THREE.Vector3(0, 1, 0);
+            const cameraUp = new THREE.Vector3().lerpVectors(worldUp, planeUp, 0.4).normalize();
+            this.pipCamera.up.copy(cameraUp);
         }
     }
 
@@ -603,13 +628,41 @@ class Game {
         // If paused, we pass deltaTime as 0 so camera interpolation is frozen/static
         this.updateCamera(this.gameState === 'paused' ? 0 : deltaTime);
         
-        // Feed the active and targeted plane depending on camera tracking selection
-        const activePlane = this.cameraTarget === 'enemy' ? this.enemy : this.player;
-        const targetPlane = this.cameraTarget === 'enemy' ? this.player : this.enemy;
-        updateHUD(this.gameState, activePlane, targetPlane, this.camera, this.difficulty);
+        // Feed player and enemy to the HUD (so player controls and enemy tracking are always on HUD)
+        updateHUD(this.gameState, this.player, this.enemy, this.camera, this.difficulty);
 
-        // Render Frame
+        // --- MULTI-VIEWPORT RENDERING (Full Screen Player View + Floated PIP Enemy View) ---
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        // Disable autoClear so we can layer rendering viewports on a single canvas
+        this.renderer.autoClear = false;
+        this.renderer.clear();
+
+        // 1. Render Main Viewport (Full Screen - Player View)
+        this.renderer.setViewport(0, 0, width, height);
+        this.renderer.setScissor(0, 0, width, height);
+        this.renderer.setScissorTest(true);
         this.renderer.render(this.scene, this.camera);
+
+        // 2. Render PiP Viewport (Top Right - Enemy View)
+        const pipFrame = document.getElementById('pip-frame');
+        if (this.gameState === 'playing' && pipFrame && !pipFrame.classList.contains('hidden')) {
+            const pipWidth = 320;
+            const pipHeight = 180;
+            const paddingX = 40;
+            const paddingY = 80;
+
+            // Compute WebGL Y coordinate starting from the bottom of the screen
+            const x = width - pipWidth - paddingX;
+            const y = height - pipHeight - paddingY;
+
+            this.renderer.setViewport(x, y, pipWidth, pipHeight);
+            this.renderer.setScissor(x, y, pipWidth, pipHeight);
+            this.renderer.setScissorTest(true);
+            this.renderer.clearDepth(); // Clear depth buffer so PiP scene layers cleanly on top
+            this.renderer.render(this.scene, this.pipCamera);
+        }
     }
 }
 
