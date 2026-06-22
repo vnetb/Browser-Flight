@@ -236,6 +236,11 @@ class Game {
                     pipFrame.classList.toggle('hidden');
                 }
             }
+
+            // Toggle Auto-throttle Corner Speed Lock (Q key)
+            if (k === 'q' && this.gameState === 'playing') {
+                this.player.speedLockActive = !this.player.speedLockActive;
+            }
             
             // Escape key down to Pause/Resume
             if (e.key === 'Escape') {

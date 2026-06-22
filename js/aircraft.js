@@ -22,6 +22,7 @@ class Aircraft {
         this.lastShotTime = 0;
         this.fireCooldown = fireCooldown;
         this.isPlayer = isPlayer;
+        this.speedLockActive = false; // Auto-throttle debug assist to lock speed at 310kn
         
         // Setup initial position/orientation
         this.mesh.position.copy(this.position);
@@ -70,23 +71,41 @@ class Aircraft {
             if (keys['a']) this.yawInput = 0.3; // Left Yaw
             if (keys['d']) this.yawInput = -0.3; // Right Yaw
 
-            // Throttle Controls (W = Throttle Up, S = Throttle Down, Space = Afterburner)
-            if (keys[' ']) {
-                this.targetSpeed = MAX_SPEED; // Afterburner (AB)
-                document.getElementById('throttle-state').innerText = "AB (100%)";
-                document.getElementById('throttle-state').style.color = "var(--neon-red)";
-            } else if (keys['w']) {
-                this.targetSpeed = 350; // Throttle Up
-                document.getElementById('throttle-state').innerText = "THRUST+ (85%)";
-                document.getElementById('throttle-state').style.color = "var(--neon-green)";
-            } else if (keys['s']) {
-                this.targetSpeed = 180; // Throttle Down
-                document.getElementById('throttle-state').innerText = "THRUST- (20%)";
-                document.getElementById('throttle-state').style.color = "var(--neon-blue)";
+            // Throttle Controls (W = Throttle Up, S = Throttle Down, Space = Afterburner, Auto-throttle Corner Speed Lock)
+            if (this.speedLockActive) {
+                // Auto-regulate speed to maintain CORNER_SPEED (310 knots) without user input
+                if (this.speed > CORNER_SPEED + 5) {
+                    this.targetSpeed = 180; // Apply brakes
+                    document.getElementById('throttle-state').innerText = "LOCK 310 (BRAKE)";
+                    document.getElementById('throttle-state').style.color = "var(--neon-blue)";
+                } else if (this.speed < CORNER_SPEED - 5) {
+                    this.targetSpeed = MAX_SPEED; // Apply afterburner
+                    document.getElementById('throttle-state').innerText = "LOCK 310 (AB)";
+                    document.getElementById('throttle-state').style.color = "var(--neon-green)";
+                } else {
+                    this.targetSpeed = CRUISE_SPEED; // Hold cruise speed
+                    document.getElementById('throttle-state').innerText = "LOCK 310 (MIL)";
+                    document.getElementById('throttle-state').style.color = "var(--neon-yellow)";
+                }
             } else {
-                this.targetSpeed = CRUISE_SPEED;
-                document.getElementById('throttle-state').innerText = "MIL (70%)";
-                document.getElementById('throttle-state').style.color = "var(--neon-yellow)";
+                // Normal Manual Controls
+                if (keys[' ']) {
+                    this.targetSpeed = MAX_SPEED; // Afterburner (AB)
+                    document.getElementById('throttle-state').innerText = "AB (100%)";
+                    document.getElementById('throttle-state').style.color = "var(--neon-red)";
+                } else if (keys['w']) {
+                    this.targetSpeed = 350; // Throttle Up
+                    document.getElementById('throttle-state').innerText = "THRUST+ (85%)";
+                    document.getElementById('throttle-state').style.color = "var(--neon-green)";
+                } else if (keys['s']) {
+                    this.targetSpeed = 180; // Throttle Down
+                    document.getElementById('throttle-state').innerText = "THRUST- (20%)";
+                    document.getElementById('throttle-state').style.color = "var(--neon-blue)";
+                } else {
+                    this.targetSpeed = CRUISE_SPEED;
+                    document.getElementById('throttle-state').innerText = "MIL (70%)";
+                    document.getElementById('throttle-state').style.color = "var(--neon-yellow)";
+                }
             }
         }
 
