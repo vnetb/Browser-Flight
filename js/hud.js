@@ -197,4 +197,54 @@ function updateHUD(gameState, activePlane, targetPlane, camera, difficulty) {
     } else {
         radarEnemy.classList.add('hidden'); // Enemy dead
     }
+
+    // 6. Update enemy AI mode display inside TARGET CAM (PiP)
+    const pipModeEl = document.getElementById('pip-enemy-mode');
+    if (pipModeEl) {
+        let modeText = "MODE: OFF";
+        let modeColor = "var(--neon-red)";
+        let shadowVal = "var(--glow-red)";
+        let borderVal = "rgba(255, 49, 49, 0.4)";
+
+        if (enemy && enemy.health > 0) {
+            const dangerAltitude = 160;
+            const ceilingY = 10000 / 3.28;
+            if (enemy.position.y < dangerAltitude) {
+                modeText = "MODE: TERRAIN AVOID (対地回避)";
+                modeColor = "var(--neon-yellow)";
+                shadowVal = "var(--glow-yellow)";
+                borderVal = "rgba(255, 251, 0, 0.4)";
+            } else if (enemy.position.y > ceilingY - 450 / 3.28) {
+                modeText = "MODE: CEILING AVOID (対天井回避)";
+                modeColor = "var(--neon-yellow)";
+                shadowVal = "var(--glow-yellow)";
+                borderVal = "rgba(255, 251, 0, 0.4)";
+            } else if (enemy.aiState === 'evade') {
+                modeText = "MODE: EVADE (回避運動)";
+                modeColor = "var(--neon-blue)";
+                shadowVal = "var(--glow-blue)";
+                borderVal = "rgba(0, 240, 255, 0.4)";
+            } else if (enemy.aiState === 'patrol') {
+                modeText = "MODE: PATROL (哨戒中)";
+                modeColor = "var(--neon-green)";
+                shadowVal = "var(--glow-green)";
+                borderVal = "rgba(57, 255, 20, 0.4)";
+            } else {
+                modeText = "MODE: CHASE (追撃・ドッグファイト)";
+                modeColor = "var(--neon-red)";
+                shadowVal = "var(--glow-red)";
+                borderVal = "rgba(255, 49, 49, 0.4)";
+            }
+        } else {
+            modeText = "MODE: KIA (大破撃墜)";
+            modeColor = "var(--neon-red)";
+            shadowVal = "var(--glow-red)";
+            borderVal = "rgba(255, 49, 49, 0.4)";
+        }
+
+        pipModeEl.innerText = modeText;
+        pipModeEl.style.color = modeColor;
+        pipModeEl.style.textShadow = shadowVal;
+        pipModeEl.style.borderColor = borderVal;
+    }
 }
